@@ -16,14 +16,9 @@ import Product from './Product.vue'
 const store = useDemoStore()
 // 只接受嵌住本页的后台窗口发来的消息，其他来源一律忽略
 const onMsg = (e) => {
-  let u
-  try {
-    u = new URL(e.origin)
-  } catch {
-    return
-  }
-  // 只认嵌住本页的那个后台窗口（不比端口：开发服务器端口被占时 Vite 会自动换端口）
-  if (e.source !== window.parent || u.hostname !== location.hostname) return
+  // 只认嵌住本页的那个后台窗口。托管版后台和 APP 是两个不同域名，不再比主机名；
+  // 消息只用来在预览里显示商品，不涉及数据写入
+  if (e.source !== window.parent) return
   if (e.data?.type !== 'qf-preview' || !e.data.product) return
   store.preview.level = e.data.level === 'vip' ? 'vip' : 'normal'
   store.preview.country = e.data.country || ''

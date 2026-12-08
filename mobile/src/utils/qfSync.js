@@ -5,28 +5,10 @@
  * - 每 1.5 秒检查版本号，另一端改了就重新拉取
  */
 import { ref, watch } from 'vue'
+import { staticApi } from '../../../shared/qfStaticApi.js'
 
-const BASE = '/qf-api'
-
-export const api = {
-  async get(p) {
-    const r = await fetch(BASE + p, { cache: 'no-store' })
-    if (!r.ok) throw new Error(`HTTP ${r.status}`)
-    return r.json()
-  },
-  async patch(patch) {
-    const r = await fetch(BASE + '/db', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ patch })
-    })
-    if (!r.ok) throw new Error(`HTTP ${r.status}`)
-    return r.json()
-  },
-  async reset() {
-    await fetch(BASE + '/reset', { method: 'POST' })
-  }
-}
+// 静态托管版（qifeng-static 分支）：数据存在访客自己的浏览器里，不依赖开发服务器
+export const api = staticApi
 
 export function createSync(state, interval = 1500) {
   const online = ref(true)

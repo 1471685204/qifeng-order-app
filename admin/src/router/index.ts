@@ -1,5 +1,5 @@
 import type { App } from 'vue'
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHashHistory } from 'vue-router'
 import { staticRoutes } from './routes/staticRoutes'
 import { asyncRoutes } from './routes/asyncRoutes'
 import { configureNProgress } from './utils/utils'
@@ -12,7 +12,8 @@ const allRoutes = USE_MOCK ? [...staticRoutes, ...asyncRoutes] : staticRoutes
 
 // 创建路由实例
 export const router = createRouter({
-  history: createWebHistory(),
+  // 托管版用 hash 路由：静态托管不一定支持刷新子路径回退到 index.html
+  history: createWebHashHistory(),
   routes: allRoutes as any
 })
 

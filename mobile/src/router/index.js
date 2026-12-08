@@ -3,7 +3,7 @@
  * 底部 Tab：分类 / 订单库 / 订单 / 我的
  * 守卫：未登录 → 登录页；已登录但未审核 → 待审核页（功能点 6、7）
  */
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHashHistory } from 'vue-router'
 import { getToken } from '@/utils/storage'
 import { useDemoStore } from '@/stores/demoStore'
 import { stateOf } from '../../../shared/qfAccountState.js'
@@ -36,7 +36,8 @@ const routes = [
   { path: '/preview', name: 'Preview', component: () => import('@/views/qf/Preview.vue'), meta: { title: '预览', showTabbar: false, keepAlive: false } }
 ]
 
-const router = createRouter({ history: createWebHistory(), routes })
+// 托管版用 hash 路由：静态托管不一定支持刷新子路径回退到 index.html
+const router = createRouter({ history: createWebHashHistory(), routes })
 
 router.beforeEach(async (to) => {
   document.title = `${to.meta.title || ''} - 奇峰机车配件`

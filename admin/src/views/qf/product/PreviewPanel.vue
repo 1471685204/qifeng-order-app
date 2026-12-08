@@ -33,10 +33,10 @@
     fields: { type: Array, default: () => [] }
   })
   const qf = useQfStore()
-  // APP 开发服务器端口见 mobile/vite.config.js；主机名跟后台一致
-  const APP_PORT = 3000
-  const APP_ORIGIN = `${location.protocol}//${location.hostname}:${APP_PORT}`
-  const PREVIEW_URL = `${APP_ORIGIN}/preview`
+  // 托管版：APP 的线上链接写在 .env.production 的 VITE_APP_URL；没配置时沿用本机开发地址（同主机名 3000 端口）
+  const APP_URL = (import.meta.env.VITE_APP_URL || '').replace(/\/+$/, '')
+  const APP_ORIGIN = APP_URL || `${location.protocol}//${location.hostname}:3000`
+  const PREVIEW_URL = `${APP_ORIGIN}/#/preview`
   const frameRef = ref()
   const pvLevel = ref('normal')
   // 按哪个国家的客户看：决定币种和运费
