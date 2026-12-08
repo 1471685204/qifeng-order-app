@@ -29,7 +29,7 @@ export default ({ mode }: { mode: string }) => {
     define: {
       __APP_VERSION__: JSON.stringify(VITE_VERSION)
     },
-    base: '/',
+    base: process.env.BASE_PATH || '/',
     server: {
       port: Number(VITE_PORT),
       fs: {
