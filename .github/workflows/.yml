@@ -1,0 +1,67 @@
+name: 发布到 GitHub Pages
+
+on:
+  push:
+    branches: [qifeng-static]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  # 仓库名即 Pages 子路径：https://<用户>.github.io/<仓库名>/
+  SITE_BASE: /${{ github.event.repository.name }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 构建客户 APP（mobile）
+        working-directory: mobile
+        env:
+          BASE_PATH: ${{ env.SITE_BASE }}/app/
+        run: |
+          npm ci
+          npx vite build
+
+      - name: 构建后台（admin）
+        working-directory: admin
+        env:
+          BASE_PATH: ${{ env.SITE_BASE }}/admin/
+          VITE_APP_URL: https://${{ github.repository_owner }}.github.io${{ env.SITE_BASE }}/app
+        run: |
+          npm ci
+          npx vite build
+
+      - name: 合并产物
+        run: |
+          mkdir -p site
+          cp -r mobile/dist site/app
+          cp -r admin/dist site/admin
+          touch site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
