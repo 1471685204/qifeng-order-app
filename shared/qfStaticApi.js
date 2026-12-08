@@ -22,12 +22,16 @@ function load() {
   return save({ version: 1, data: seed() })
 }
 
-/** 写回本地；容量满了时只保留内存里的这一份，不让页面报错 */
-function save(db) {
+/**
+ * 写回本地。strict 为 true 时写失败会抛错（patch / reset / syncRates 用），
+ * 让 qfSync 把状态置为离线；否则版本号已递增、存储里还是旧数据，下一次轮询会拿旧数据覆盖页面。
+ * 首次初始化写失败不抛错，页面仍可用初始数据展示。
+ */
+function save(db, strict = false) {
   try {
     localStorage.setItem(KEY, JSON.stringify(db))
   } catch (e) {
-    // 存储不可用（隐私模式、容量满），本次会话内的数据仍可用
+    if (strict) throw new Error('浏览器存储不可用或已满')
   }
   return db
 }
@@ -51,33 +55,36 @@ export const staticApi = {
     const prev = db.version
     Object.assign(db.data, patch)
     db.version = prev + 1
-    save(db)
+    save(db, true)
     return { version: db.version, prev }
   },
   /** 恢复初始演示数据 */
   async reset() {
     const db = load()
-    save({ version: db.version + 1, data: seed() })
+    save({ version: db.version + 1, data: seed() }, true)
   },
   /** 立即更新汇率：浏览器直接请求汇率服务，失败时沿用上次的汇率 */
   async syncRates() {
-    const db = load()
-    let result
+    let rates = null
+    let failMsg = ''
     try {
-      const curs = autoCurrencies(db.data)
+      const curs = autoCurrencies(load().data)
       if (!curs.length) throw new Error('没有自动更新的国家')
       const r = await fetch(`${RATE_API}?base=CNY&quotes=${curs.join(',')}`)
       if (!r.ok) throw new Error(`汇率接口返回 ${r.status}`)
-      const rates = {}
+      rates = {}
       ;(await r.json()).forEach((x) => { rates[x.quote] = x.rate })
-      const n = applyRates(db.data, rates, stamp())
-      result = { at: stamp(), ok: true, msg: `已更新 ${n} 个国家` }
     } catch (e) {
-      result = { at: stamp(), ok: false, msg: `更新失败：${e.message}，继续用上次的汇率` }
+      failMsg = `更新失败：${e.message}，继续用上次的汇率`
     }
+    // 请求期间访客可能改过数据，写之前重新读一次，避免用旧快照覆盖
+    const db = load()
+    const result = rates
+      ? { at: stamp(), ok: true, msg: `已更新 ${applyRates(db.data, rates, stamp())} 个国家` }
+      : { at: stamp(), ok: false, msg: failMsg }
     db.data.rateSync = result
     db.version++
-    save(db)
+    save(db, true)
     return result
   }
 }
