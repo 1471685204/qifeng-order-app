@@ -15,7 +15,7 @@ const vantStyles = fs.existsSync(vantDir)
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  base: '/', // Capacitor 需要使用相对路径
+  base: process.env.BASE_PATH || '/',
   plugins: [
     vue(),
     Components({
