@@ -6,7 +6,7 @@ import { mapConfig } from './mapConfig'
 export async function loadConeModels(label2dData: any[]) {
   const loader = new GLTFLoader()
   const dracoLoader = new DRACOLoader()
-  dracoLoader.setDecoderPath('/draco/')
+  dracoLoader.setDecoderPath(import.meta.env.BASE_URL + 'draco/')
   loader.setDRACOLoader(dracoLoader)
 
   return new Promise<{
@@ -14,7 +14,7 @@ export async function loadConeModels(label2dData: any[]) {
     modelMixers: THREE.AnimationMixer[]
   }>((resolve, reject) => {
     loader.load(
-      '/models/cone.glb',
+      import.meta.env.BASE_URL + 'models/cone.glb',
       (glb) => {
         const modelObject3D = new THREE.Object3D()
         const modelMixers: THREE.AnimationMixer[] = []
