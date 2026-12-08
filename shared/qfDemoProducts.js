@@ -81,7 +81,8 @@ export function gy6Kit() {
     material: '铜线圈 + 阻燃外壳',
     boxQty: 20,
     skus,
-    images: [D + 'kit_5.jpg', D + 'kit_3.jpg', D + 'kit_re.jpg', D + 'kit_hc.jpg'],
+    // 12-08 用户补的五件套主图放第 1 张（列表封面）
+    images: [D + 'QF-IG-002_1.jpg', D + 'kit_5.jpg', D + 'kit_3.jpg', D + 'kit_re.jpg', D + 'kit_hc.jpg'],
     type: '摩托车点火器',
     // 参数项与 qfCatalog.js 的点火器统一
     params: CATEGORY_PARAMS.点火器(),

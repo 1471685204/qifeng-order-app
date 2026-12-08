@@ -9,17 +9,43 @@
 import { seed, SCHEMA } from './qfSeed.js'
 import { autoCurrencies, applyRates, RATE_API } from './qfRegions.js'
 
-const KEY = 'qf-static-db'
+// 存储键名带版本：演示数据有变化（如 12-08 补了商品图）时改这里，所有访客下次打开都换成新的演示数据，
+// 不用每个人手动点「重置演示数据」。旧键名下的数据不再读取
+const KEY = 'qf-static-db-v2'
+
+// 演示图片地址：数据里写的是 /demo/xxx.jpg（本机开发时网站在根目录）。
+// 线上部署在子路径（如 /qifeng-order-app/app/），要补成 BASE_URL + demo/xxx.jpg，否则图片 404。
+// BASE_URL 由 vite 按构建时的 base 注入；APP 和后台各自的 public/demo/ 里都放了同一套图。
+const BASE = (import.meta.env && import.meta.env.BASE_URL) || '/'
+const fixDemo = (s) => (typeof s === 'string' && s.startsWith('/demo/') ? BASE + s.slice(1) : s)
+
+/** 把商品主图、视频、规格图、包装图里的 /demo/ 地址补上子路径（已补过的不会重复补） */
+function fixImages(data) {
+  ;(data.products || []).forEach((p) => {
+    if (Array.isArray(p.images)) p.images = p.images.map(fixDemo)
+    if (Array.isArray(p.detailImages)) p.detailImages = p.detailImages.map(fixDemo)
+    if (p.video) p.video = { ...p.video, src: fixDemo(p.video.src), poster: fixDemo(p.video.poster) }
+    if (p.pack && p.pack.img) p.pack.img = fixDemo(p.pack.img)
+    ;(p.skus || []).forEach((s) => { s.img = fixDemo(s.img) })
+  })
+  // 订单行、订单库里存的是下单时的商品图快照
+  ;(data.orders || []).forEach((o) => (o.items || []).forEach((i) => { i.img = fixDemo(i.img) }))
+  Object.values(data.lib || {}).forEach((arr) => (arr || []).forEach((i) => { i.img = fixDemo(i.img) }))
+  return data
+}
 
 /** 读本地数据；没有、损坏、或初始数据格式比本次部署的旧，就用初始演示数据 */
 function load() {
   try {
     const db = JSON.parse(localStorage.getItem(KEY) || 'null')
-    if (db && db.data && db.version && (db.data.schema || 0) >= SCHEMA) return db
+    if (db && db.data && db.version && (db.data.schema || 0) >= SCHEMA) {
+      fixImages(db.data)
+      return db
+    }
   } catch (e) {
     // 数据损坏，走下面的初始化
   }
-  return save({ version: 1, data: seed() })
+  return save({ version: 1, data: fixImages(seed()) })
 }
 
 /**
@@ -61,7 +87,7 @@ export const staticApi = {
   /** 恢复初始演示数据 */
   async reset() {
     const db = load()
-    save({ version: db.version + 1, data: seed() }, true)
+    save({ version: db.version + 1, data: fixImages(seed()) }, true)
   },
   /** 立即更新汇率：浏览器直接请求汇率服务，失败时沿用上次的汇率 */
   async syncRates() {

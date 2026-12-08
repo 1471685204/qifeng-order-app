@@ -174,6 +174,18 @@ const MEDIA = {
 }
 
 /**
+ * 12-08 用户补的商品主图（每个一张）。下标同 MEDIA：对应 CATALOG 里该品类第几个商品（从 0 起）
+ * 点火器 2 = QF-IG-003、3 = QF-IG-004；整流器 1 = QF-RE-002；继电器 3 = QF-RL-004；高压包 1 = QF-HC-002
+ * QF-IG-002 是完整演示商品，它的新主图在 qfDemoProducts.js 的 gy6Kit 里加
+ */
+const NEW_PHOTOS = {
+  点火器: { 2: 'QF-IG-003_1.jpg', 3: 'QF-IG-004_1.jpg' },
+  整流器: { 1: 'QF-RE-002_1.jpg' },
+  继电器: { 3: 'QF-RL-004_1.jpg' },
+  高压包: { 1: 'QF-HC-002_1.jpg' }
+}
+
+/**
  * 取商品的实拍图，路径补成 /demo/ 开头
  * @param {string} c 品类
  * @param {number} i 商品在品类里的下标
@@ -181,8 +193,9 @@ const MEDIA = {
  */
 export function catalogMedia(c, i) {
   const m = MEDIA[c]?.[i]
-  if (!m) return {}
   const D = '/demo/'
+  // 12-08 用户补的单张主图（文件名 = 货号_1.jpg）：没有整套实拍图的商品用它当唯一主图（不再放彩色占位块）
+  if (!m) return NEW_PHOTOS[c]?.[i] ? { images: [D + NEW_PHOTOS[c][i]] } : {}
   return {
     images: m.images.map((f) => D + f),
     video: { src: D + m.video.src, poster: D + m.video.poster },
